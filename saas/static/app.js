@@ -544,7 +544,6 @@ function renderSettings() {
   const deps = Object.entries(D.tenant.dependencies);
   $('deps').innerHTML = deps.length ? deps.map(([k, v]) => `<div class="dep-row"><span class="tag">${esc(k)}</span><span class="small mut">depends on</span>${v.map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>`).join('')
     : empty('No dependencies declared for this tenant.');
-  $('resid').innerHTML = `<p>All metadata for ${esc(D.tenant.name)} is stored in region ${esc(D.tenant.region)} (${esc(D.tenant.region_name)}). Collectors discover this endpoint at startup; a payload sent to another region is refused with 421 Misdirected and never stored.</p>`;
   $('audit').innerHTML = D.audit.length ? `<table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead><tbody>${D.audit.map(a => `<tr><td>${fmtDT(a.ts_ms)}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td class="small mut break">${esc(a.detail)}</td></tr>`).join('')}</tbody></table>`
     : empty('No audit entries yet.');
 }
