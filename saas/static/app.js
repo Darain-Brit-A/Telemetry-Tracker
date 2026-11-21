@@ -272,7 +272,7 @@ function tierLine() {
   const remote = [...new Set(cs.filter(c => !c.remote_local).map(c => c.remote_addr))];
   const local = cs.filter(c => c.remote_local).length;
   const parts = [];
-  if (remote.length) parts.push(`${cs.length - local} on ${remote.length === 1 ? 'another machine' : remote.length + ' other machines'} (${remote.map(esc).join(', ')})`);
+  if (remote.length) parts.push(`${cs.length - local} on ${remote.length === 1 ? 'another machine' : remote.length + ' other machines'}`);
   if (local) parts.push(`${local} on this machine`);
   return `<span title="Tier 1 collectors and where they connect from; SaaS ingest ${esc((D.saas || {}).ingest || '')}">Tier 1: ${parts.join(', ')}</span>`;
 }
