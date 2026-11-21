@@ -513,16 +513,9 @@ async function searchMeta() {
 
 function renderSlo() {
   const S = D.slo, f = v => v === undefined ? '–' : (v / 1000).toFixed(2) + ' s';
-  const card = (l, st, target, note) => {
-    const val = st.p95 ?? st.max; const ok = st.n ? (val <= target) : null;
-    const status = ok === null ? '<span class="pill">not measured yet</span>' : ok ? '<span class="pill s-Excellent">target met</span>' : '<span class="pill s-Poor">target missed</span>';
-    return `<div class="card stat"><div class="l">${l}</div><div class="v">${st.n ? f(val) : '–'}</div><div>${status}</div>
-      <div class="small mut">Target ${target / 1000} s; n ${st.n}, p50 ${f(st.p50)}, max ${f(st.max)}</div><div class="small mut">${note}</div></div>`;
-  };
-  $('slo').innerHTML = card('Collection to dashboard (p95)', S.dashboard, S.targets.dashboard_p95_ms, 'From event time to browser render (measured from window start)') +
-    card('Breach or anomaly to alert (p95)', S.alert, S.targets.alert_ms, 'From the first breaching event to the alert') +
-    card('Collector offline detection', S.offline_detect, S.targets.offline_detect_ms, 'From the last heartbeat to status Poor') +
-    card('Collection to SaaS ingest (p95)', S.ingest, S.targets.dashboard_p95_ms, 'From event time to stored');
+  const card = (l, st) => `<div class="card stat"><div class="l">${l}</div><div class="v">${st.n ? f(st.p95 ?? st.max) : '–'}</div></div>`;
+  $('slo').innerHTML = card('Collection to dashboard (p95)', S.dashboard) + card('Breach or anomaly to alert (p95)', S.alert) +
+    card('Collector offline detection', S.offline_detect) + card('Collection to SaaS ingest (p95)', S.ingest);
   const dl = D.counters.delivery || {};
   $('reliab').innerHTML = (D.collectors.length ? `<div class="table-wrap"><table><thead><tr><th>Collector</th><th class="num">Created</th><th class="num">Delivered</th><th class="num">Received</th><th class="num">Gaps</th><th class="num">Duplicates</th><th class="num">Out of order</th><th class="num">Buffered</th></tr></thead><tbody>${D.collectors.map(c => `
     <tr><td class="strong">${esc(c.collector_id)}</td><td class="num">${c.stats.seq_created ?? '–'}</td><td class="num">${c.stats.seq_delivered ?? '–'}</td><td class="num">${c.received}<div class="small mut">max seq ${c.max_seq ?? '–'}</div></td><td class="num ${c.missing ? 'bad' : ''}">${c.missing}</td><td class="num">${c.duplicates_ignored}</td><td class="num">${c.out_of_order}</td><td class="num">${c.stats.buffer_depth ?? 0}</td></tr>`).join('')}</tbody></table></div>`
