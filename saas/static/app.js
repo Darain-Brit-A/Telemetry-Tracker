@@ -380,9 +380,9 @@ async function doAct(id, op) {
 }
 
 function renderFleet() {
-  $('collectors').innerHTML = D.collectors.length ? `<table><thead><tr><th>Collector</th><th>State</th><th>Last seen</th><th>Version</th><th>Resources</th><th class="num">Buffer</th><th>Sequence</th></tr></thead><tbody>${D.collectors.map(c => `
+  $('collectors').innerHTML = D.collectors.length ? `<table><thead><tr><th>Collector</th><th>State</th><th>Last seen</th><th>Resources</th><th class="num">Buffer</th><th>Sequence</th></tr></thead><tbody>${D.collectors.map(c => `
     <tr><td><span class="strong">${esc(c.collector_id)}</span><div class="small mut">${esc(c.site)}, ${esc(c.tz)}</div></td><td>${pill(c.state)}<div class="small mut">${esc(c.reason)}</div></td>
-    <td>${c.age_s} s ago<div class="small mut">${fmtT(c.last_seen, c.tz)}</div></td><td>${esc(c.version)}<div class="small mut"><span class="mono">${esc(c.config_hash)}</span>, policy ${esc(c.policy_version)}</div></td>
+    <td>${c.age_s} s ago<div class="small mut">${fmtT(c.last_seen, c.tz)}</div></td>
     <td>CPU ${c.stats.cpu_pct ?? '–'}%<div class="small mut">${c.stats.rss_mb ?? '–'} MB memory</div></td><td class="num">${c.stats.buffer_depth ?? 0}</td>
     <td>${c.stats.seq_created ?? '–'} created, ${c.received} received<div class="small ${c.missing ? 'bad' : 'mut'}">${c.missing ? c.missing + ' missing' : 'no gaps'}</div></td></tr>`).join('')}</tbody></table>`
     : empty('No collector has connected yet.');
