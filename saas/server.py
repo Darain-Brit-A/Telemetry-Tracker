@@ -255,7 +255,7 @@ class App:
             counters = st.counters(t)
             for c in st.rows("SELECT * FROM collectors WHERE tenant_id=? ORDER BY collector_id", (t,)):
                 stats = json.loads(c["stats"] or "{}")
-                recv = st.q1("SELECT COUNT(*), MAX(seq) FROM payloads WHERE tenant_id=? AND collector_id=? AND "
+                recv = st.q1("SELECT COUNT(DISTINCT seq), MAX(seq) FROM payloads WHERE tenant_id=? AND collector_id=? AND "
                              "kind='metrics'", (t, c["collector_id"]))
                 seqs = [r[0] for r in st.q("SELECT seq FROM payloads WHERE tenant_id=? AND collector_id=? AND "
                                            "kind='metrics' ORDER BY seq", (t, c["collector_id"]))]
