@@ -272,7 +272,7 @@ function tierLine() {
   const remote = [...new Set(cs.filter(c => !c.remote_local).map(c => c.remote_addr))];
   const local = cs.filter(c => c.remote_local).length;
   const parts = [];
-  if (remote.length) parts.push(`${cs.length - local} on ${remote.length === 1 ? 'another machine' : remote.length + ' other machines'} (${remote.map(esc).join(', ')})`);
+  if (remote.length) parts.push(`${cs.length - local} on ${remote.length === 1 ? 'another machine' : remote.length + ' other machines'}`);
   if (local) parts.push(`${local} on this machine`);
   return `<span title="Tier 1 collectors and where they connect from; SaaS ingest ${esc((D.saas || {}).ingest || '')}">Tier 1: ${parts.join(', ')}</span>`;
 }
@@ -380,9 +380,9 @@ async function doAct(id, op) {
 }
 
 function renderFleet() {
-  $('collectors').innerHTML = D.collectors.length ? `<table><thead><tr><th>Collector</th><th>State</th><th>Last seen</th><th>Version</th><th>Resources</th><th class="num">Buffer</th><th>Sequence</th></tr></thead><tbody>${D.collectors.map(c => `
+  $('collectors').innerHTML = D.collectors.length ? `<table><thead><tr><th>Collector</th><th>State</th><th>Last seen</th><th>Resources</th><th class="num">Buffer</th><th>Sequence</th></tr></thead><tbody>${D.collectors.map(c => `
     <tr><td><span class="strong">${esc(c.collector_id)}</span><div class="small mut">${esc(c.site)}, ${esc(c.tz)}</div></td><td>${pill(c.state)}<div class="small mut">${esc(c.reason)}</div></td>
-    <td>${c.age_s} s ago<div class="small mut">${fmtT(c.last_seen, c.tz)}</div></td><td>${esc(c.version)}<div class="small mut"><span class="mono">${esc(c.config_hash)}</span>, policy ${esc(c.policy_version)}</div></td>
+    <td>${c.age_s} s ago<div class="small mut">${fmtT(c.last_seen, c.tz)}</div></td>
     <td>CPU ${c.stats.cpu_pct ?? '–'}%<div class="small mut">${c.stats.rss_mb ?? '–'} MB memory</div></td><td class="num">${c.stats.buffer_depth ?? 0}</td>
     <td>${c.stats.seq_created ?? '–'} created, ${c.received} received<div class="small ${c.missing ? 'bad' : 'mut'}">${c.missing ? c.missing + ' missing' : 'no gaps'}</div></td></tr>`).join('')}</tbody></table>`
     : empty('No collector has connected yet.');
@@ -513,16 +513,9 @@ async function searchMeta() {
 
 function renderSlo() {
   const S = D.slo, f = v => v === undefined ? '–' : (v / 1000).toFixed(2) + ' s';
-  const card = (l, st, target, note) => {
-    const val = st.p95 ?? st.max; const ok = st.n ? (val <= target) : null;
-    const status = ok === null ? '<span class="pill">not measured yet</span>' : ok ? '<span class="pill s-Excellent">target met</span>' : '<span class="pill s-Poor">target missed</span>';
-    return `<div class="card stat"><div class="l">${l}</div><div class="v">${st.n ? f(val) : '–'}</div><div>${status}</div>
-      <div class="small mut">Target ${target / 1000} s; n ${st.n}, p50 ${f(st.p50)}, max ${f(st.max)}</div><div class="small mut">${note}</div></div>`;
-  };
-  $('slo').innerHTML = card('Collection to dashboard (p95)', S.dashboard, S.targets.dashboard_p95_ms, 'From event time to browser render (measured from window start)') +
-    card('Breach or anomaly to alert (p95)', S.alert, S.targets.alert_ms, 'From the first breaching event to the alert') +
-    card('Collector offline detection', S.offline_detect, S.targets.offline_detect_ms, 'From the last heartbeat to status Poor') +
-    card('Collection to SaaS ingest (p95)', S.ingest, S.targets.dashboard_p95_ms, 'From event time to stored');
+  const card = (l, st) => `<div class="card stat"><div class="l">${l}</div><div class="v">${st.n ? f(st.p95 ?? st.max) : '–'}</div></div>`;
+  $('slo').innerHTML = card('Collection to dashboard (p95)', S.dashboard) + card('Breach or anomaly to alert (p95)', S.alert) +
+    card('Collector offline detection', S.offline_detect) + card('Collection to SaaS ingest (p95)', S.ingest);
   const dl = D.counters.delivery || {};
   $('reliab').innerHTML = (D.collectors.length ? `<div class="table-wrap"><table><thead><tr><th>Collector</th><th class="num">Created</th><th class="num">Delivered</th><th class="num">Received</th><th class="num">Gaps</th><th class="num">Duplicates</th><th class="num">Out of order</th><th class="num">Buffered</th></tr></thead><tbody>${D.collectors.map(c => `
     <tr><td class="strong">${esc(c.collector_id)}</td><td class="num">${c.stats.seq_created ?? '–'}</td><td class="num">${c.stats.seq_delivered ?? '–'}</td><td class="num">${c.received}<div class="small mut">max seq ${c.max_seq ?? '–'}</div></td><td class="num ${c.missing ? 'bad' : ''}">${c.missing}</td><td class="num">${c.duplicates_ignored}</td><td class="num">${c.out_of_order}</td><td class="num">${c.stats.buffer_depth ?? 0}</td></tr>`).join('')}</tbody></table></div>`
@@ -544,7 +537,6 @@ function renderSettings() {
   const deps = Object.entries(D.tenant.dependencies);
   $('deps').innerHTML = deps.length ? deps.map(([k, v]) => `<div class="dep-row"><span class="tag">${esc(k)}</span><span class="small mut">depends on</span>${v.map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>`).join('')
     : empty('No dependencies declared for this tenant.');
-  $('resid').innerHTML = `<p>All metadata for ${esc(D.tenant.name)} is stored in region ${esc(D.tenant.region)} (${esc(D.tenant.region_name)}). Collectors discover this endpoint at startup; a payload sent to another region is refused with 421 Misdirected and never stored.</p>`;
   $('audit').innerHTML = D.audit.length ? `<table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead><tbody>${D.audit.map(a => `<tr><td>${fmtDT(a.ts_ms)}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td class="small mut break">${esc(a.detail)}</td></tr>`).join('')}</tbody></table>`
     : empty('No audit entries yet.');
 }
